@@ -11,7 +11,7 @@
 %endif
 
 Name:           sanlock
-Version:        3.0.1
+Version:        3.1.0
 Release:        2%{?dist}
 Summary:        A shared storage lock manager
 
@@ -37,7 +37,7 @@ Requires(postun): systemd-units
 %endif
 Source0:        http://git.fedorahosted.org/cgit/sanlock.git/snapshot/%{name}-%{version}.tar.gz
 
-#Patch0: foo.patch
+Patch0: 0001-sanlock-version-interface.patch
 
 %description
 The sanlock daemon manages leases for applications running on a cluster
@@ -45,7 +45,7 @@ of hosts with shared storage.
 
 %prep
 %setup -q
-#%patch0 -p1 -b .0001-foo.patch
+%patch0 -p1 -b .0001-sanlock-version-interface.patch
 
 %build
 # upstream does not require configure
@@ -297,6 +297,15 @@ if [ $1 -ge 1 ] ; then
 fi
 
 %changelog
+* Wed Jan 29 2014 David Teigland <teigland@redhat.com> - 3.1.0-2
+- version interface
+
+* Tue Jan 07 2014 David Teigland <teigland@redhat.com> - 3.1.0-1
+- Update to sanlock-3.1.0
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 3.0.1-3
+- Mass rebuild 2013-12-27
+
 * Thu Aug 01 2013 David Teigland <teigland@redhat.com> - 3.0.1-2
 - use /usr/lib instead of /lib
 
