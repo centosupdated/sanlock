@@ -11,7 +11,7 @@
 %endif
 
 Name:           sanlock
-Version:        3.1.0
+Version:        3.2.2
 Release:        2%{?dist}
 Summary:        A shared storage lock manager
 
@@ -20,11 +20,9 @@ License:        GPLv2 and GPLv2+ and LGPLv2+
 URL:            https://fedorahosted.org/sanlock/
 BuildRoot:      %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 BuildRequires:  libblkid-devel libaio-devel python python-devel
+ExclusiveArch:  x86_64 aarch64 %{power64}
 %if %{with_systemd}
 BuildRequires:  systemd-units
-%endif
-%if 0%{?rhel} >= 6
-ExclusiveArch:  x86_64
 %endif
 Requires:       %{name}-lib = %{version}-%{release}
 Requires(pre):  /usr/sbin/groupadd
@@ -37,7 +35,7 @@ Requires(postun): systemd-units
 %endif
 Source0:        http://git.fedorahosted.org/cgit/sanlock.git/snapshot/%{name}-%{version}.tar.gz
 
-Patch0: 0001-sanlock-version-interface.patch
+Patch0: 0001-sanlock-fix-checksum-endian-handling.patch
 
 %description
 The sanlock daemon manages leases for applications running on a cluster
@@ -45,7 +43,7 @@ of hosts with shared storage.
 
 %prep
 %setup -q
-%patch0 -p1 -b .0001-sanlock-version-interface.patch
+%patch0 -p1 -b .0001-sanlock-fix-checksum-endian-handling.patch
 
 %build
 # upstream does not require configure
@@ -54,6 +52,7 @@ CFLAGS=$RPM_OPT_FLAGS make -C wdmd
 CFLAGS=$RPM_OPT_FLAGS make -C src
 CFLAGS=$RPM_OPT_FLAGS make -C python
 CFLAGS=$RPM_OPT_FLAGS make -C fence_sanlock
+CFLAGS=$RPM_OPT_FLAGS make -C reset
 
 %install
 rm -rf $RPM_BUILD_ROOT
@@ -69,6 +68,9 @@ make -C python \
 make -C fence_sanlock \
         install LIBDIR=%{_libdir} \
         DESTDIR=$RPM_BUILD_ROOT
+make -C reset \
+        install LIBDIR=%{_libdir} \
+        DESTDIR=$RPM_BUILD_ROOT
 
 
 %if %{with_systemd}
@@ -78,6 +80,7 @@ install -D -m 0755 init.d/wdmd $RPM_BUILD_ROOT/usr/lib/systemd/systemd-wdmd
 install -D -m 0644 init.d/wdmd.service $RPM_BUILD_ROOT/%{_unitdir}/wdmd.service
 install -D -m 0755 init.d/fence_sanlockd $RPM_BUILD_ROOT/usr/lib/systemd/systemd-fence_sanlockd
 install -D -m 0644 init.d/fence_sanlockd.service $RPM_BUILD_ROOT/%{_unitdir}/fence_sanlockd.service
+install -D -m 0644 init.d/sanlk-resetd.service $RPM_BUILD_ROOT/%{_unitdir}/sanlk-resetd.service
 %else
 install -D -m 0755 init.d/sanlock $RPM_BUILD_ROOT/%{_initddir}/sanlock
 install -D -m 0755 init.d/wdmd $RPM_BUILD_ROOT/%{_initddir}/wdmd
@@ -97,6 +100,7 @@ install -Dd -m 0755 $RPM_BUILD_ROOT/etc/wdmd.d
 install -Dd -m 0775 $RPM_BUILD_ROOT/%{_localstatedir}/run/sanlock
 install -Dd -m 0775 $RPM_BUILD_ROOT/%{_localstatedir}/run/fence_sanlock
 install -Dd -m 0775 $RPM_BUILD_ROOT/%{_localstatedir}/run/fence_sanlockd
+install -Dd -m 0775 $RPM_BUILD_ROOT/%{_localstatedir}/run/sanlk-resetd
 
 %clean
 rm -rf $RPM_BUILD_ROOT
@@ -219,7 +223,7 @@ supplied by the sanlock library.
 
 %files          python
 %defattr(-,root,root,-)
-%{python_sitearch}/Sanlock-1.0-py*.egg-info
+%{python_sitearch}/sanlock_python-*.egg-info
 %{python_sitearch}/sanlock.so
 
 %package        devel
@@ -296,7 +300,43 @@ if [ $1 -ge 1 ] ; then
 %endif
 fi
 
+%package -n     sanlk-reset
+Summary:        Host reset daemon and client using sanlock
+Group:          System Environment/Base
+Requires:       sanlock = %{version}-%{release}
+Requires:       sanlock-lib = %{version}-%{release}
+
+%description -n sanlk-reset
+The sanlk-reset package contains the reset daemon and client.
+A cooperating host running the daemon can be reset by a host
+running the client, so long as both maintain access to a
+common sanlock lockspace.
+
+%files -n       sanlk-reset
+%defattr(-,root,root,-)
+%{_sbindir}/sanlk-reset
+%{_sbindir}/sanlk-resetd
+%if %{with_systemd}
+%{_unitdir}/sanlk-resetd.service
+%endif
+%dir %attr(-,root,root) %{_localstatedir}/run/sanlk-resetd
+%{_mandir}/man8/sanlk-reset*
+
+
+
 %changelog
+* Thu Oct 30 2014 David Teigland <teigland@redhat.com> - 3.2.2-2
+- checksum endian fix
+
+* Mon Sep 29 2014 David Teigland <teigland@redhat.com> - 3.2.2-1
+- Update to sanlock-3.2.2
+
+* Thu Aug 21 2014 David Teigland <teigland@redhat.com> - 3.2.1-1
+- Update to sanlock-3.2.1
+
+* Mon Aug 18 2014 David Teigland <teigland@redhat.com> - 3.2.0-1
+- Update to sanlock-3.2.0
+
 * Wed Jan 29 2014 David Teigland <teigland@redhat.com> - 3.1.0-2
 - version interface
 
