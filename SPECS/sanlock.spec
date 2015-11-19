@@ -11,8 +11,8 @@
 %endif
 
 Name:           sanlock
-Version:        3.2.2
-Release:        2%{?dist}
+Version:        3.2.4
+Release:        1%{?dist}
 Summary:        A shared storage lock manager
 
 Group:          System Environment/Base
@@ -35,15 +35,14 @@ Requires(postun): systemd-units
 %endif
 Source0:        http://git.fedorahosted.org/cgit/sanlock.git/snapshot/%{name}-%{version}.tar.gz
 
-Patch0: 0001-sanlock-fix-checksum-endian-handling.patch
+# Patch0: 0001-foo.patch
 
 %description
-The sanlock daemon manages leases for applications running on a cluster
-of hosts with shared storage.
+The sanlock daemon manages leases for applications on hosts using shared storage.
 
 %prep
 %setup -q
-%patch0 -p1 -b .0001-sanlock-fix-checksum-endian-handling.patch
+#%patch0 -p1 -b .0001-foo.patch
 
 %build
 # upstream does not require configure
@@ -90,11 +89,14 @@ install -D -m 0755 init.d/fence_sanlockd $RPM_BUILD_ROOT/%{_initddir}/fence_sanl
 install -D -m 0644 src/logrotate.sanlock \
 	$RPM_BUILD_ROOT/etc/logrotate.d/sanlock
 
+install -D -m 0644 src/sanlock.conf \
+	$RPM_BUILD_ROOT/etc/sanlock/sanlock.conf
+
 install -D -m 0644 init.d/sanlock.sysconfig \
 	$RPM_BUILD_ROOT/etc/sysconfig/sanlock
 
 install -D -m 0644 init.d/wdmd.sysconfig \
-        $RPM_BUILD_ROOT/etc/sysconfig/wdmd
+	$RPM_BUILD_ROOT/etc/sysconfig/wdmd
 
 install -Dd -m 0755 $RPM_BUILD_ROOT/etc/wdmd.d
 install -Dd -m 0775 $RPM_BUILD_ROOT/%{_localstatedir}/run/sanlock
@@ -183,16 +185,20 @@ fi
 %endif
 %{_sbindir}/sanlock
 %{_sbindir}/wdmd
-%dir /etc/wdmd.d
+%dir %{_sysconfdir}/wdmd.d
+%dir %{_sysconfdir}/sanlock
 %dir %attr(-,sanlock,sanlock) %{_localstatedir}/run/sanlock
 %{_mandir}/man8/wdmd*
 %{_mandir}/man8/sanlock*
 %config(noreplace) %{_sysconfdir}/logrotate.d/sanlock
+%config(noreplace) %{_sysconfdir}/sanlock/sanlock.conf
 %config(noreplace) %{_sysconfdir}/sysconfig/sanlock
 %config(noreplace) %{_sysconfdir}/sysconfig/wdmd
+%doc init.d/sanlock.service.native
+%doc init.d/wdmd.service.native
 
 %package        lib
-Summary:        A shared disk lock manager library
+Summary:        A shared storage lock manager library
 Group:          System Environment/Libraries
 
 %description    lib
@@ -246,6 +252,8 @@ developing applications that use %{name}.
 %{_includedir}/sanlock_admin.h
 %{_includedir}/sanlock_resource.h
 %{_includedir}/sanlock_direct.h
+%{_libdir}/pkgconfig/libsanlock.pc
+%{_libdir}/pkgconfig/libsanlock_client.pc
 
 %package -n     fence-sanlock
 Summary:        Fence agent using sanlock and wdmd
@@ -325,6 +333,15 @@ common sanlock lockspace.
 
 
 %changelog
+* Fri Jun 19 2015 David Teigland <teigland@redhat.com> - 3.2.4-1
+- Update to sanlock-3.2.4
+
+* Fri May 22 2015 David Teigland <teigland@redhat.com> - 3.2.3-2
+- add pkgconfig files
+
+* Wed May 20 2015 David Teigland <teigland@redhat.com> - 3.2.3-1
+- Update to sanlock-3.2.3
+
 * Thu Oct 30 2014 David Teigland <teigland@redhat.com> - 3.2.2-2
 - checksum endian fix
 
