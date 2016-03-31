@@ -12,7 +12,7 @@
 
 Name:           sanlock
 Version:        3.2.4
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        A shared storage lock manager
 
 Group:          System Environment/Base
@@ -35,14 +35,14 @@ Requires(postun): systemd-units
 %endif
 Source0:        http://git.fedorahosted.org/cgit/sanlock.git/snapshot/%{name}-%{version}.tar.gz
 
-# Patch0: 0001-foo.patch
+Patch0: 0001-wdmd-prevent-probe-while-watchdog-is-used.patch
 
 %description
 The sanlock daemon manages leases for applications on hosts using shared storage.
 
 %prep
 %setup -q
-#%patch0 -p1 -b .0001-foo.patch
+%patch0 -p1 -b .0001-wdmd-prevent-probe-while-watchdog-is-used.patch
 
 %build
 # upstream does not require configure
@@ -333,6 +333,9 @@ common sanlock lockspace.
 
 
 %changelog
+* Tue Dec 01 2015 David Teigland <teigland@redhat.com> - 3.2.4-2
+- wdmd: prevent probe while watchdog is used
+
 * Fri Jun 19 2015 David Teigland <teigland@redhat.com> - 3.2.4-1
 - Update to sanlock-3.2.4
 
