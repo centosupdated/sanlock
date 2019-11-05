@@ -1,67 +1,42 @@
-%define with_systemd 0%{!?_without_systemd:0}
-
-%if 0%{?fedora} >= 17 || 0%{?rhel} >= 7
-%define with_systemd 1
-%endif
-
-%if 0%{?rhel} > 7
-# Disable python2 build by default
-%bcond_with python2
-%else
-%bcond_without python2
-%endif
-
 Name:           sanlock
-Version:        3.6.0
-Release:        5%{?dist}
+Version:        3.8.0
+Release:        2%{?dist}
 Summary:        A shared storage lock manager
 
 Group:          System Environment/Base
 License:        GPLv2 and GPLv2+ and LGPLv2+
 URL:            https://pagure.io/sanlock/
-BuildRoot:      %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
-BuildRequires:  libblkid-devel libaio-devel
-%if %{with python2}
-BuildRequires:  python2 python2-devel
-%endif # with python2
-
-%if %{with_systemd}
+BuildRequires:  gcc
+BuildRequires:  libaio-devel
+BuildRequires:  libblkid-devel
+BuildRequires:  libuuid-devel
+BuildRequires:  make
+BuildRequires:  python3
+BuildRequires:  python3-devel
 BuildRequires:  systemd-units
-%endif
 Requires:       %{name}-lib = %{version}-%{release}
 Requires(pre):  /usr/sbin/groupadd
 Requires(pre):  /usr/sbin/useradd
-%if %{with_systemd}
 Requires(post): systemd-units
 Requires(post): systemd-sysv
 Requires(preun): systemd-units
 Requires(postun): systemd-units
-%endif
 Source0:        https://releases.pagure.org/sanlock/%{name}-%{version}.tar.gz
 
-Patch0: 0001-Fix-libsanlock-build-on-Unubtu-Debian.patch
-Patch1: 0002-fix-makefile-flags.patch
-Patch2: 0003-update-makefile-gcc-flags.patch
-Patch3: 0004-lockfile-Keep-lockfile-owned-by-root.patch
+%global python_package python3-%{name}
 
 %description
 The sanlock daemon manages leases for applications on hosts using shared storage.
 
 %prep
 %setup -q
-%patch0 -p1 -b .0001-Fix-libsanlock-build-on-Unubtu-Debian.patch
-%patch1 -p1 -b .0002-fix-makefile-flags.patch
-%patch2 -p1 -b .0003-update-makefile-gcc-flags.patch
-%patch3 -p1 -b .0004-lockfile-Keep-lockfile-owned-by-root.patch
 
 %build
 # upstream does not require configure
 # upstream does not support _smp_mflags
 CFLAGS=$RPM_OPT_FLAGS make -C wdmd
 CFLAGS=$RPM_OPT_FLAGS make -C src
-%if %{with python2}
-CFLAGS=$RPM_OPT_FLAGS make -C python
-%endif # with python2
+CFLAGS=$RPM_OPT_FLAGS make -C python PY_VERSION=3.6
 CFLAGS=$RPM_OPT_FLAGS make -C reset
 
 %install
@@ -72,80 +47,59 @@ make -C src \
 make -C wdmd \
         install LIBDIR=%{_libdir} \
         DESTDIR=$RPM_BUILD_ROOT
-%if %{with python2}
 make -C python \
         install LIBDIR=%{_libdir} \
-        DESTDIR=$RPM_BUILD_ROOT
-%endif # with python2
+        DESTDIR=$RPM_BUILD_ROOT \
+        PY_VERSION=3.6
 make -C reset \
         install LIBDIR=%{_libdir} \
         DESTDIR=$RPM_BUILD_ROOT
 
 
-%if %{with_systemd}
 install -D -m 0644 init.d/sanlock.service.native $RPM_BUILD_ROOT/%{_unitdir}/sanlock.service
-install -D -m 0755 init.d/wdmd $RPM_BUILD_ROOT/lib/systemd/systemd-wdmd
+install -D -m 0755 init.d/wdmd $RPM_BUILD_ROOT/usr/lib/systemd/systemd-wdmd
 install -D -m 0644 init.d/wdmd.service.native $RPM_BUILD_ROOT/%{_unitdir}/wdmd.service
 install -D -m 0644 init.d/sanlk-resetd.service $RPM_BUILD_ROOT/%{_unitdir}/sanlk-resetd.service
-%else
-install -D -m 0755 init.d/sanlock $RPM_BUILD_ROOT/%{_initddir}/sanlock
-install -D -m 0755 init.d/wdmd $RPM_BUILD_ROOT/%{_initddir}/wdmd
-%endif
 
 install -D -m 0644 src/logrotate.sanlock \
-	$RPM_BUILD_ROOT/etc/logrotate.d/sanlock
+    $RPM_BUILD_ROOT/etc/logrotate.d/sanlock
 
 install -D -m 0644 src/sanlock.conf \
-	$RPM_BUILD_ROOT/etc/sanlock/sanlock.conf
+    $RPM_BUILD_ROOT/etc/sanlock/sanlock.conf
 
 install -D -m 0644 init.d/wdmd.sysconfig \
-	$RPM_BUILD_ROOT/etc/sysconfig/wdmd
+    $RPM_BUILD_ROOT/etc/sysconfig/wdmd
 
 install -Dd -m 0755 $RPM_BUILD_ROOT/etc/wdmd.d
-install -Dd -m 0775 $RPM_BUILD_ROOT/%{_localstatedir}/run/sanlock
-install -Dd -m 0775 $RPM_BUILD_ROOT/%{_localstatedir}/run/sanlk-resetd
-
-%clean
-rm -rf $RPM_BUILD_ROOT
+install -Dd -m 0775 $RPM_BUILD_ROOT/%{_rundir}/sanlock
+install -Dd -m 0775 $RPM_BUILD_ROOT/%{_rundir}/sanlk-resetd
 
 %pre
 getent group sanlock > /dev/null || /usr/sbin/groupadd \
-	-g 179 sanlock
+    -g 179 sanlock
 getent passwd sanlock > /dev/null || /usr/sbin/useradd \
-	-u 179 -c "sanlock" -s /sbin/nologin -r \
-	-g 179 -d /var/run/sanlock sanlock
+    -u 179 -c "sanlock" -s /sbin/nologin -r \
+    -g 179 -d /run/sanlock sanlock
 /usr/sbin/usermod -a -G disk sanlock
 
 %post
-%if %{with_systemd}
 %systemd_post wdmd.service sanlock.service
-%endif
 
 %preun
-%if %{with_systemd}
 %systemd_preun wdmd.service sanlock.service
-%endif
 
 %postun
-%if %{with_systemd}
 %systemd_postun
-%endif
 
 %files
-%defattr(-,root,root,-)
-%if %{with_systemd}
-/lib/systemd/systemd-wdmd
+/usr/lib/systemd/systemd-wdmd
 %{_unitdir}/sanlock.service
 %{_unitdir}/wdmd.service
-%else
-%{_initddir}/sanlock
-%{_initddir}/wdmd
-%endif
 %{_sbindir}/sanlock
 %{_sbindir}/wdmd
 %dir %{_sysconfdir}/wdmd.d
 %dir %{_sysconfdir}/sanlock
-%dir %attr(-,sanlock,sanlock) %{_localstatedir}/run/sanlock
+%dir %attr(-,sanlock,sanlock) %{_rundir}/sanlock
 %{_mandir}/man8/wdmd*
 %{_mandir}/man8/sanlock*
 %config(noreplace) %{_sysconfdir}/logrotate.d/sanlock
@@ -165,37 +119,26 @@ a shared storage lock manager.
 Hosts connected to a common SAN can use this to synchronize their
 access to the shared disks.
 
-%post lib -p /sbin/ldconfig
-
-%postun lib -p /sbin/ldconfig
+%ldconfig_scriptlets lib
 
 %files          lib
-%defattr(-,root,root,-)
 %{_libdir}/libsanlock.so.*
 %{_libdir}/libsanlock_client.so.*
 %{_libdir}/libwdmd.so.*
 
-%if %{with python2}
-%package        -n python2-sanlock
-%{?python_provide:%python_provide python2-sanlock}
-# Remove before F30
-Provides: %{name}-python = %{version}-%{release}
-Provides: %{name}-python%{?_isa} = %{version}-%{release}
-Obsoletes: %{name}-python < %{version}-%{release}
+%package        -n %{python_package}
 Summary:        Python bindings for the sanlock library
 Group:          Development/Libraries
 Requires:       %{name}-lib = %{version}-%{release}
 
-%description    -n python2-sanlock
-The %{name}-python package contains a module that permits applications
+%description    -n %{python_package}
+The %{python_package} package contains a module that permits applications
 written in the Python programming language to use the interface
 supplied by the sanlock library.
 
-%files          -n python2-sanlock
-%defattr(-,root,root,-)
-%{python2_sitearch}/sanlock_python-*.egg-info
-%{python2_sitearch}/sanlock.so
-%endif # with python2
+%files          -n %{python_package}
+%{python3_sitearch}/sanlock_python-*.egg-info
+%{python3_sitearch}/sanlock*.so
 
 %package        devel
 Summary:        Development files for %{name}
@@ -207,7 +150,6 @@ The %{name}-devel package contains libraries and header files for
 developing applications that use %{name}.
 
 %files          devel
-%defattr(-,root,root,-)
 %{_libdir}/libwdmd.so
 %{_includedir}/wdmd.h
 %{_libdir}/libsanlock.so
@@ -233,18 +175,20 @@ running the client, so long as both maintain access to a
 common sanlock lockspace.
 
 %files -n       sanlk-reset
-%defattr(-,root,root,-)
 %{_sbindir}/sanlk-reset
 %{_sbindir}/sanlk-resetd
-%if %{with_systemd}
 %{_unitdir}/sanlk-resetd.service
-%endif
-%dir %attr(-,root,root) %{_localstatedir}/run/sanlk-resetd
+%dir %attr(-,root,root) %{_rundir}/sanlk-resetd
 %{_mandir}/man8/sanlk-reset*
 
 
-
 %changelog
+* Wed Jun 12 2019 Nir Soffer <nsoffer@redhat.com> 3.8.0-2
+- kick the gating tests to run
+
+* Wed Jun 12 2019 Nir Soffer <nsoffer@redhat.com> 3.8.0-1
+- Cleanup spec and convert to python3
+
 * Thu Dec 06 2018 David Teigland <teigland@redhat.com> - 3.6.0-5
 - Fix selinux lockfile error
 
