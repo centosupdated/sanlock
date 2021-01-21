@@ -1,6 +1,6 @@
 Name:           sanlock
-Version:        3.8.2
-Release:        3%{?dist}
+Version:        3.8.3
+Release:        1%{?dist}
 Summary:        A shared storage lock manager
 
 Group:          System Environment/Base
@@ -23,9 +23,6 @@ Requires(preun): systemd-units
 Requires(postun): systemd-units
 Source0:        https://releases.pagure.org/sanlock/%{name}-%{version}.tar.gz
 
-Patch0: 0001-config-Add-max_worker_threads.patch
-Patch1: 0002-sanlock-Report-actual-max_worker_threads.patch
-
 %global python_package python3-%{name}
 
 %description
@@ -33,9 +30,6 @@ The sanlock daemon manages leases for applications on hosts using shared storage
 
 %prep
 %setup -q
-
-%patch0 -p1 -b .0001-config-Add-max_worker_threads.patch
-%patch1 -p1 -b .0002-sanlock-Report-actual-max_worker_threads.patch
 
 %build
 # upstream does not require configure
@@ -189,11 +183,8 @@ common sanlock lockspace.
 
 
 %changelog
-* Tue Jan 12 2021 David Teigland <teigland@redhat.com> 3.8.2-3
-- rebuild with new version number
-
-* Wed Jan 06 2021 David Teigland <teigland@redhat.com> 3.8.2-2
-- allow max_worker_threads to be set in config file
+* Tue Jan 19 2021 David Teigland <teigland@redhat.com> 3.8.3-1
+- Update to sanlock-3.8.3
 
 * Mon Aug 10 2020 David Teigland <teigland@redhat.com> 3.8.2-1
 - Update to sanlock-3.8.2
