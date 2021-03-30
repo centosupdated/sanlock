@@ -1,6 +1,6 @@
 Name:           sanlock
-Version:        3.8.0
-Release:        2%{?dist}
+Version:        3.8.3
+Release:        1%{?dist}
 Summary:        A shared storage lock manager
 
 Group:          System Environment/Base
@@ -183,6 +183,15 @@ common sanlock lockspace.
 
 
 %changelog
+* Tue Jan 19 2021 David Teigland <teigland@redhat.com> 3.8.3-1
+- Update to sanlock-3.8.3
+
+* Mon Aug 10 2020 David Teigland <teigland@redhat.com> 3.8.2-1
+- Update to sanlock-3.8.2
+
+* Thu Jul 09 2020 David Teigland <teigland@redhat.com> 3.8.1-1
+- Update to sanlock-3.8.1
+
 * Wed Jun 12 2019 Nir Soffer <nsoffer@redhat.com> 3.8.0-2
 - kick the gating tests to run
 
