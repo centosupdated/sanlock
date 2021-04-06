@@ -1,0 +1,51 @@
+From 51489e1e5cf346a9e35b300fc2c89588173c839a Mon Sep 17 00:00:00 2001
+From: Benny Zlotnik <bzlotnik@redhat.com>
+Date: Wed, 9 Dec 2020 09:57:54 +0200
+Subject: [PATCH 7/9] python: improve get/set_lvb documentation
+
+- Specify lvb=True explicitly instead of mentioning the sanlock flag
+- Document when data is written and visible
+- Unify whitespace in function documentation, consistent with other
+  functions.
+
+Signed-off-by: Benny Zlotnik <bzlotnik@redhat.com>
+Signed-off-by: Nir Soffer <nsoffer@redhat.com>
+---
+ python/sanlock.c | 13 +++++++++----
+ 1 file changed, 9 insertions(+), 4 deletions(-)
+
+diff --git a/python/sanlock.c b/python/sanlock.c
+index 40d3b88c182b..2220cf31ec3f 100644
+--- a/python/sanlock.c
++++ b/python/sanlock.c
+@@ -1707,8 +1707,11 @@ Arguments\n\
+   data              data to write (bytes)\n\
+ \n\
+ Notes\n\
+-\n\
+-The resource must be acquired with the SANLK_ACQUIRE_LVB flag\n");
++  The resource must be acquired with lvb=true.\n\
++  The size of data is limited by the sector size (512/4K).\n\
++  The new data is visible after the resource is released.\n\
++");
++
+ static PyObject *
+ py_set_lvb(PyObject *self __unused, PyObject *args, PyObject *keywds)
+ {
+@@ -1761,9 +1764,11 @@ Arguments\n\
+ \n\
+ Returns\n\
+   data              data written with set_lvb\n\
+-Notes\n\
+ \n\
+-The resource must be acquired with the SANLK_ACQUIRE_LVB flag\n");
++Notes\n\
++  The resource must be acquired with lvb=True.\n\
++");
++
+ static PyObject *
+ py_get_lvb(PyObject *self __unused, PyObject *args, PyObject *keywds)
+ {
+-- 
+2.7.5
+
