@@ -1,6 +1,6 @@
 Name:           sanlock
-Version:        3.8.2
-Release:        4%{?dist}
+Version:        3.8.3
+Release:        1%{?dist}
 Summary:        A shared storage lock manager
 
 Group:          System Environment/Base
@@ -23,16 +23,6 @@ Requires(preun): systemd-units
 Requires(postun): systemd-units
 Source0:        https://releases.pagure.org/sanlock/%{name}-%{version}.tar.gz
 
-Patch0: 0001-config-Add-max_worker_threads.patch
-Patch1: 0002-sanlock-Report-actual-max_worker_threads.patch
-Patch2: 0003-python-add-lvb-flag-to-sanlock.acquire.patch
-Patch3: 0004-python-expose-set_lvb.patch
-Patch4: 0005-python-expose-get_lvb.patch
-Patch5: 0006-tests-add-a-test-for-LVB-operation.patch
-Patch6: 0007-python-improve-get-set_lvb-documentation.patch
-Patch7: 0008-python-support-size-in-get_lvb.patch
-Patch8: 0009-python-improve-lvb-tests.patch
-
 %global python_package python3-%{name}
 
 %description
@@ -40,16 +30,6 @@ The sanlock daemon manages leases for applications on hosts using shared storage
 
 %prep
 %setup -q
-
-%patch0 -p1 -b .0001-config-Add-max_worker_threads.patch
-%patch1 -p1 -b .0002-sanlock-Report-actual-max_worker_threads.patch
-%patch2 -p1 -b .0003-python-add-lvb-flag-to-sanlock.acquire.patch
-%patch3 -p1 -b .0004-python-expose-set_lvb.patch
-%patch4 -p1 -b .0005-python-expose-get_lvb.patch
-%patch5 -p1 -b .0006-tests-add-a-test-for-LVB-operation.patch
-%patch6 -p1 -b .0007-python-improve-get-set_lvb-documentation.patch
-%patch7 -p1 -b .0008-python-support-size-in-get_lvb.patch
-%patch8 -p1 -b .0009-python-improve-lvb-tests.patch
 
 %build
 # upstream does not require configure
@@ -109,7 +89,7 @@ getent passwd sanlock > /dev/null || /usr/sbin/useradd \
 %systemd_preun wdmd.service sanlock.service
 
 %postun
-%systemd_postun wdmd.service sanlock.service
+%systemd_postun
 
 %files
 /usr/lib/systemd/systemd-wdmd
@@ -203,14 +183,8 @@ common sanlock lockspace.
 
 
 %changelog
-* Mon Jan 25 2021 David Teigland <teigland@redhat.com> 3.8.2-4
-- add python bindings for lvb api
-
-* Tue Jan 12 2021 David Teigland <teigland@redhat.com> 3.8.2-3
-- rebuild with new version number
-
-* Wed Jan 06 2021 David Teigland <teigland@redhat.com> 3.8.2-2
-- allow max_worker_threads to be set in config file
+* Tue Jan 19 2021 David Teigland <teigland@redhat.com> 3.8.3-1
+- Update to sanlock-3.8.3
 
 * Mon Aug 10 2020 David Teigland <teigland@redhat.com> 3.8.2-1
 - Update to sanlock-3.8.2
