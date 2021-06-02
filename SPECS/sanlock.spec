@@ -1,6 +1,6 @@
 Name:           sanlock
-Version:        3.8.3
-Release:        2%{?dist}
+Version:        3.8.4
+Release:        1%{?dist}
 Summary:        A shared storage lock manager
 
 Group:          System Environment/Base
@@ -23,9 +23,6 @@ Requires(preun): systemd-units
 Requires(postun): systemd-units
 Source0:        https://releases.pagure.org/sanlock/%{name}-%{version}.tar.gz
 
-Patch0: sanlock-do-not-close-connection-in-error-handling.patch
-Patch1: python-Add-inquire.patch
-
 %global python_package python3-%{name}
 
 %description
@@ -33,9 +30,6 @@ The sanlock daemon manages leases for applications on hosts using shared storage
 
 %prep
 %setup -q
-%patch0 -p1 -b .sanlock-do-not-close-connection-in-error-handling.patch
-%patch1 -p1 -b .python-Add-inquire.patch
-
 
 %build
 # upstream does not require configure
@@ -189,6 +183,9 @@ common sanlock lockspace.
 
 
 %changelog
+* Tue Jun 01 2021 David Teigland <teigland@redhat.com> 3.8.4-1
+- Update to sanlock-3.8.4
+
 * Thu May 20 2021 David Teigland <teigland@redhat.com> 3.8.3-2
 - Fix connection close and add python inquire api
 
