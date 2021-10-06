@@ -1,5 +1,5 @@
 Name:           sanlock
-Version:        3.8.3
+Version:        3.8.4
 Release:        1%{?dist}
 Summary:        A shared storage lock manager
 
@@ -183,6 +183,12 @@ common sanlock lockspace.
 
 
 %changelog
+* Tue Jun 01 2021 David Teigland <teigland@redhat.com> 3.8.4-1
+- Update to sanlock-3.8.4
+
+* Thu May 20 2021 David Teigland <teigland@redhat.com> 3.8.3-2
+- Fix connection close and add python inquire api
+
 * Tue Jan 19 2021 David Teigland <teigland@redhat.com> 3.8.3-1
 - Update to sanlock-3.8.3
 
