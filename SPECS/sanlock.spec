@@ -1,6 +1,6 @@
 Name:           sanlock
 Version:        3.8.4
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        A shared storage lock manager
 
 Group:          System Environment/Base
