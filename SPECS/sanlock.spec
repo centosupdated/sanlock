@@ -1,6 +1,6 @@
 Name:           sanlock
 Version:        3.8.4
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        A shared storage lock manager
 
 Group:          System Environment/Base
@@ -192,8 +192,11 @@ common sanlock lockspace.
 
 
 %changelog
+* Wed Jul 06 2022 David Teigland <teigland@redhat.com> - 3.8.4-4
+- rebuild with larger release number
+
 * Fri Mar 18 2022 David Teigland <teigland@redhat.com> - 3.8.4-2
-- fixes for thread/memory leak
+- Resolves: rhbz#2058438
 
 * Tue Jun 01 2021 David Teigland <teigland@redhat.com> 3.8.4-1
 - Update to sanlock-3.8.4
