@@ -1,6 +1,6 @@
 Name:           sanlock
 Version:        3.8.4
-Release:        1%{?dist}
+Release:        4%{?dist}
 Summary:        A shared storage lock manager
 
 License:        GPLv2 and GPLv2+ and LGPLv2+
@@ -22,11 +22,20 @@ Requires(preun): systemd-units
 Requires(postun): systemd-units
 Source0:        https://releases.pagure.org/sanlock/%{name}-%{version}.tar.gz
 
+Patch0: 0001-sanlock-fix-memory-leak-of-lockspace-renewal_history.patch
+Patch1: 0002-sanlock-fix-pthread_create-error-check.patch
+Patch2: 0003-Revert-sanlock-Shrink-thread-pool-when-there-is-no-w.patch
+Patch3: 0004-sanlock-fix-pthread_create-error-paths.patch
+
 %description
 The sanlock daemon manages leases for applications on hosts using shared storage.
 
 %prep
 %setup -q
+%patch0 -p1 -b .backup0
+%patch1 -p1 -b .backup1
+%patch2 -p1 -b .backup2
+%patch3 -p1 -b .backup3
 
 %build
 %set_build_flags
@@ -153,6 +162,9 @@ developing applications that use %{name}.
 %{_libdir}/pkgconfig/libsanlock_client.pc
 
 %changelog
+* Fri Apr 01 2022 David Teigland <teigland@redhat.com> - 3.8.4-4
+- fixes for thread/memory leak
+
 * Mon Aug 23 2021 David Teigland <teigland@redhat.com> - 3.8.4-1
 - Update rhel9 beta version to match latest rhel8
 
